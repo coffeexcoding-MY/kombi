@@ -49,7 +49,7 @@ def build(fonts):
     # --- the effect layers: the backdrop (the map in the left panel), the rev counter, the needle, the pods, the gauges
     widgets.append({'id': 'base', 'type': 'nobase', 'class': 'content', 'z': 0, 'x': 0, 'y': 0, 'w': W, 'h': H, 'conn': 0,
                     'geo': [CX, CY, RO, BY], 'card': CARD, 'tile': TILE, 'prog': PROG,
-                    'hole': [176, 214, 524, 300], 'holeWhen': 'mapUp', 'holeInset': 0, 'holeAim': [0.5, 0.5]})
+                    'hole': [176, 158, 524, 356], 'holeWhen': 'mapUp', 'holeInset': 0, 'holeAim': [0.5, 0.5]})
     widgets.append({'id': 'tach', 'type': 'notach', 'class': 'content', 'z': 1, 'x': CX - RO - 2, 'y': CY - RO - 2,
                     'w': 2 * RO + 4, 'h': BY - (CY - RO - 2), 'conn': 0, 'tach': [CX, CY, RO], 'cut': BY})
     NR = int(math.ceil(RF)) + 3
@@ -110,7 +110,6 @@ def build(fonts):
     text('clock', 1506, 98, 136, '{{time}} {{ampm}}', 'no_head', 'fg', 'left')
 
     # --- the left panel: Waze's map with the next turn's card, or four readings
-    text('map_h', 456, 190, 200, 'Waze', 'no_panel', 'fg', showWhen='mapUp', rate=500)
     text('veh_h', 456, 190, 200, 'Vehicle', 'no_panel', 'fg', showWhen='!mapUp', rate=500)
     widgets.append({'id': 'turn', 'type': 'nav', 'z': 5, 'x': CARD[0] + 14, 'y': CARD[1] + 10, 'w': 230, 'h': 72, 'color': 'fg',
                     'align': 'left', 'toggle': '!navDirections=off'})

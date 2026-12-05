@@ -39,9 +39,9 @@
       ],
       "hole": [
         176,
-        214,
+        158,
         524,
-        300
+        356
       ],
       "holeWhen": "mapUp",
       "holeInset": 0,
@@ -819,22 +819,6 @@
       "color": "fg",
       "align": "left",
       "conn": 1
-    },
-    {
-      "id": "map_h",
-      "type": "text",
-      "z": 5,
-      "x": 356,
-      "y": 176,
-      "w": 200,
-      "h": 28,
-      "text": "Waze",
-      "font": "no_panel",
-      "color": "fg",
-      "align": "center",
-      "showWhen": "mapUp",
-      "rate": 500,
-      "conn": 2
     },
     {
       "id": "veh_h",

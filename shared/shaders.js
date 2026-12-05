@@ -4018,7 +4018,8 @@ void main() {
     float xm = min(p.x, 1920.0 - p.x);          // as on the left side
     bool right = p.x > C.x;
     // --- the ground: near-black navy, blue light rising in the lower corners, a faint navy round the tach
-    float b = exp(-pow((xm + 20.0) / 190.0, 2.0) - pow((p.y - 440.0) / 220.0, 2.0));
+    // (fading to black down to the bottom panel's border: no hard edge there, car photo Dec 5 2026)
+    float b = exp(-pow((xm + 20.0) / 190.0, 2.0) - pow((p.y - 440.0) / 220.0, 2.0)) * smoothstep(0.0, 1.0, (bottomY(p.x) - p.y) / 130.0);
     vec3 c = vec3(4.0 + 14.0 * b, 5.0 + 66.0 * b, 7.0 + 126.0 * b) / 255.0;
     float t = exp(-pow((d - RT - 20.0) / 80.0, 2.0)) * 0.5 + exp(-pow(dx / 600.0, 2.0) - pow((p.y - 330.0) / 300.0, 2.0)) * 0.35;
     c += vec3(6.0, 12.0, 22.0) / 255.0 * t;
@@ -4054,9 +4055,9 @@ void main() {
             float fb = exp(-max(514.0 - p.y, 0.0) / 3.0) * smoothstep(200.0, 330.0, xm);
             c += vec3(60.0, 140.0, 255.0) / 255.0 * fb * 0.55 * step(-2.5, sd);
             if (!right) {
-                // Waze's map: in below the header, faded in from the left edge and the tach's side
+                // Waze's map: the whole panel inside its rim, faded in from the left edge and the tach's side
                 if (u_hole.z > 0.0) {
-                    ma = clamp((p.y - 222.0) / 24.0, 0.0, 1.0) * clamp((xm - PL - 2.0) / 6.0, 0.0, 1.0) * clamp((d - RT - 16.0) / 26.0, 0.0, 1.0)
+                    ma = clamp((p.y - 161.0) / 5.0, 0.0, 1.0) * clamp((xm - PL - 2.0) / 6.0, 0.0, 1.0) * clamp((d - RT - 16.0) / 26.0, 0.0, 1.0)
                          * clamp((514.0 - p.y - 3.0) / 4.0, 0.0, 1.0);
                 } else {
                     // the readouts' grid: faint lines between the four
@@ -4099,13 +4100,15 @@ void main() {
     // --- the header's foot line: blue-lit, brightest near the tach, a glow under it; the panels' glass line under that
     float fdx = (rise(p.x + 1.0, 132.0, RT + 3.0, 34.0) - rise(p.x - 1.0, 132.0, RT + 3.0, 34.0)) * 0.5;
     float fl = abs(p.y - foot) / sqrt(1.0 + fdx * fdx);
-    float fa = clamp(min(p.x - 150.0, 1770.0 - p.x) / 200.0, 0.0, 1.0) * step(RT + 3.0, d);
+    // the line fades out as it climbs the bezel: it doesn't ring the tach's top
+    float climb = smoothstep(0.0, 1.0, (foot - 62.0) / 62.0);
+    float fa = clamp(min(p.x - 150.0, 1770.0 - p.x) / 200.0, 0.0, 1.0) * step(RT + 3.0, d) * climb;
     float near = exp(-max(abs(dx) - 150.0, 0.0) / 220.0);
     c += vec3(40.0, 130.0, 255.0) / 255.0 * exp(-pow(fl / 5.0, 2.0)) * 0.6 * fa * (0.5 + 0.5 * near);
     c = put(c, vec3(80.0 + 90.0 * near, 140.0 + 90.0 * near, 230.0 + 25.0 * near) / 255.0, cov(fl - 1.0) * fa);
     float g2 = rise(p.x, 158.0, RT + 1.0, 20.0);
     float g2d = (rise(p.x + 1.0, 158.0, RT + 1.0, 20.0) - rise(p.x - 1.0, 158.0, RT + 1.0, 20.0)) * 0.5;
-    float ga = clamp(min(p.x - 170.0, 1750.0 - p.x) / 120.0, 0.0, 1.0) * step(RT + 3.0, d);
+    float ga = clamp(min(p.x - 170.0, 1750.0 - p.x) / 120.0, 0.0, 1.0) * step(RT + 3.0, d) * smoothstep(0.0, 1.0, (g2 - 96.0) / 56.0);
     c = put(c, vec3(214.0, 230.0, 255.0) / 255.0, cov(abs(p.y - g2) / sqrt(1.0 + g2d * g2d) - 0.9) * ga * 0.94);
     // --- the tach's shadow round its bezel
     c *= 1.0 - 0.75 * exp(-max(length(p - C - vec2(0.0, 10.0)) - RT, 0.0) / 14.0) * step(RT, d);
@@ -4114,12 +4117,12 @@ void main() {
     float by = bottomY(p.x), up = clamp((300.0 - xm) / 150.0, 0.0, 1.0);
     float byd = (bottomY(p.x + 1.0) - bottomY(p.x - 1.0)) * 0.5;
     float bl = (p.y - by) / sqrt(1.0 + byd * byd);
-    if (bl > 0.0) c = vec3(4.0, 5.0, 7.0) / 255.0 + vec3(14.0, 66.0, 126.0) / 255.0 * b * 0.38 * pow(clamp((200.0 - xm) / 120.0, 0.0, 1.0), 1.4);
+    if (bl > 0.0) c = vec3(4.0, 5.0, 7.0) / 255.0;
     float tt = exp(-pow(dx / 620.0, 2.0));
     float e = (xm > 152.0 ? 1.0 : clamp((xm - 146.0) / 6.0, 0.0, 1.0)) * (1.0 - 0.75 * pow(up, 3.0));
     c += vec3(50.0, 130.0, 255.0) / 255.0 * exp(-pow((bl - 3.0) / 4.0, 2.0)) * (110.0 * tt + 170.0 * up) / 255.0 * e * 0.8;
     vec3 lc = vec3(60.0 + 180.0 * tt - 10.0 * up, 70.0 + 174.0 * tt + 70.0 * up, 90.0 + 164.0 * tt + 150.0 * up) / 255.0;
-    c = put(c, min(lc * e, vec3(1.0)), cov(abs(bl) - 0.9) * step(0.01, e));
+    c = put(c, min(lc * e, vec3(1.0)), cov(abs(bl) - 0.9) * e);
     // deeper blacks: the darks pulled down, the lights kept (not the map's)
     c = pow(clamp(c, 0.0, 1.0), vec3(1.22));
     if (u_tile.w > 0.5) c *= 0.8;
