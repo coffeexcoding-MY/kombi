@@ -698,17 +698,14 @@
     },
     {
       "id": "rpm_u",
-      "type": "text",
+      "type": "icon",
+      "icon": "picture",
+      "pic": "notte_rpm",
       "z": 5,
-      "x": 900,
-      "y": 134,
-      "w": 120,
-      "h": 15,
-      "text": "RPM x1000",
-      "font": "no_rpm",
-      "color": "dim",
-      "align": "center",
-      "rate": 60000
+      "x": 885,
+      "y": 131,
+      "w": 150,
+      "h": 46
     },
     {
       "id": "speed",

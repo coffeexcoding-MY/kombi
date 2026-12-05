@@ -4192,7 +4192,7 @@ void main() {
     if (d < RF) {
         // --- the face: a charcoal scale band (lighter at its upper left, darker under the bezel), a dark middle
         float lt = 0.5 + 0.5 * (-(q.x + q.y) / (RF * 1.414));
-        float RS = RF - 92.0 * S;                          // the step down from the scale band to the inner face
+        float RS = RF - 86.0 * S;                          // the step down from the scale band to the dark gap round the hub
         float v = d > RS ? (44.0 + 14.0 * lt * lt - 12.0 * max((d - (RF - 16.0 * S)) / (16.0 * S), 0.0)) : (8.0 + 6.0 * lt * lt - 3.0 * pow(d / RF, 4.0));
         c = vec3(v, v * (d > RS ? 1.02 : 1.04), v * (d > RS ? 1.07 : 1.16)) / 255.0;
         // the bezel's shadow on the face, the step's: dark under it, a faint light edge on its lower right
@@ -4202,7 +4202,7 @@ void main() {
         // --- the zones: yellow 6.3..7, red 7..8: dark and see-through inside, a bright band along the rim, glowing
         float rv = (a - A0) / SW * 8.0;
         if (d > RS && rv > 6.3 && rv < 8.0) {
-            float u = (d - RS) / (91.0 * S), e = min(min((rv - 6.3) * 6.0, (8.0 - rv) * 30.0), 1.0);
+            float u = (d - RS) / (85.0 * S), e = min(min((rv - 6.3) * 6.0, (8.0 - rv) * 30.0), 1.0);
             vec3 zi, zo; float al;
             if (rv < 7.0) { zi = vec3(120.0, 110.0, 8.0); zo = vec3(190.0, 176.0, 16.0); al = 0.8; if (u > 0.6) { zi = zo = vec3(255.0, 226.0, 36.0); al = 0.97; } }
             else {
@@ -4230,13 +4230,13 @@ void main() {
         }
         // --- the hub: its shadow, a dark disc, a chrome ring (lit from the upper left), a black edge, a glass sheen
         float RH = 132.0 * S, ah = max(cos(radians(a + 25.0)), 0.0);
-        c *= 1.0 - 0.78 * exp(-max(length(q - vec2(0.0, 6.0 * S)) - RH - 12.0 * S, 0.0) / (8.0 * S)) * step(RH + 9.0 * S, d);
-        if (d < RH + 12.5 * S) {
+        c *= 1.0 - 0.78 * exp(-max(length(q - vec2(0.0, 6.0 * S)) - RH - 9.0 * S, 0.0) / (8.0 * S)) * step(RH + 6.0 * S, d);
+        if (d < RH + 9.0 * S) {
             if (d > RH) {
-                float u = (d - RH) / (9.0 * S), prof = pow(sin(3.14159 * clamp(u, 0.0, 1.0)), 0.8);
+                float u = (d - RH) / (6.0 * S), prof = pow(sin(3.14159 * clamp(u, 0.0, 1.0)), 0.8);
                 c = mix(vec3(12.0, 14.0, 18.0) / 255.0, mix(vec3(70.0, 76.0, 88.0), vec3(232.0, 238.0, 250.0), pow(ah, 1.3)) / 255.0, prof * step(u, 1.0));
-                c = put(c, vec3(1.0), cov(abs(d - RH - 7.0 * S) - 0.5) * 0.75 * pow(ah, 4.0));
-                c = put(c, vec3(0.0), cov(abs(d - RH - 11.0 * S) - 1.2 * S) * 0.92);
+                c = put(c, vec3(1.0), cov(abs(d - RH - 4.6 * S) - 0.5) * 0.75 * pow(ah, 4.0));
+                c = put(c, vec3(0.0), cov(abs(d - RH - 7.6 * S) - 1.2 * S) * 0.92);
             } else {
                 c = vec3(7.0, 8.0, 11.0) / 255.0;
                 float sh = smoothstep(-0.2, 0.25, -q.y / RH - 0.42) * step(d, RH - 4.0);
@@ -4272,7 +4272,7 @@ void main() {
     vec2 p = v_uv * u_size, q = p - u_tach.xy;
     float an = radians(-128.0 + 240.0 * u_tach.w);
     vec2 un = vec2(sin(an), -cos(an)), nn = vec2(cos(an), sin(an));
-    float r0 = 132.0 * 1.15 + 16.0, r1 = u_tach.z - 7.0;
+    float r0 = 132.0 * 1.15 + 12.0, r1 = u_tach.z - 7.0;
     float al = dot(q, un), pe = abs(dot(q, nn));
     float seg = clamp(al - r0 + 1.0, 0.0, 1.0) * clamp(r1 - al + 1.0, 0.0, 1.0);
     float ge = exp(-pow(pe / 7.0, 2.0)) * smoothstep(r0 - 8.0, r0 + 6.0, al) * smoothstep(r1 + 8.0, r1 - 6.0, al);

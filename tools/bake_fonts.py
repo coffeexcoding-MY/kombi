@@ -230,7 +230,6 @@ CLUSTER_FONTS = [
     ('no_mph', 'Barlow-Medium.ttf', 23, LOWER + '/'),
     ('no_gear', 'Saira-Italic[wdth,wght].ttf', 62, DIGITS + 'PRNDSM-', 0, [600, 125]),
     ('no_word', 'Barlow-Medium.ttf', 15, UPPER + ' '),
-    ('no_rpm', 'Barlow-Medium.ttf', 14, 'RPMx 01'),
     ('no_head', 'Barlow-Medium.ttf', 31, UPPER + DIGITS + LOWER + ' +:-.'),
     ('no_panel', 'Barlow-Medium.ttf', 26, UPPER + LOWER + ' '),
     ('no_pnum', 'Saira-Italic[wdth,wght].ttf', 25, DIGITS, 0, [750, 100]),

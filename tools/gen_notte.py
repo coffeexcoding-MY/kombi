@@ -91,12 +91,14 @@ def build(fonts):
     widgets.append({'id': 'bars', 'type': 'nobars', 'class': 'content', 'z': 1, 'x': 180, 'y': 556, 'w': 1140, 'h': H - 556,
                     'conn': 0, 'fuel': [290, 560, 586, 614], 'bars': bars, 'div': [CX, 568, 640]})
 
-    # --- the rev counter: 0..8 round the band (8 red), RPM x1000 over the hub, the speed, its unit, the gear's box
+    # --- the rev counter: 0..8 round the band (8 red), 1/min x1000 curved over the hub, the speed, its unit, the gear's box
     rr = 219.7
     for k in range(9):
         a = math.radians(-128 + 30 * k)
         text('n%d' % k, CX + rr * math.sin(a), CY - rr * math.cos(a), 72, str(k), 'no_num', 'red8' if k == 8 else 'fg', rate=60000)
-    text('rpm_u', CX, 142, 120, 'RPM x1000', 'no_rpm', 'dim', rate=60000)
+    # "1/min x1000" curved along the gap between the hub and the band: a picture (tools/gen_notte_pics.py)
+    widgets.append({'id': 'rpm_u', 'type': 'icon', 'icon': 'picture', 'pic': 'notte_rpm', 'z': 5, 'x': CX - 75, 'y': CY - 172 - 14 - 1,
+                    'w': 150, 'h': 46})
     text('speed', CX, 267, 250, '{{speed}}', 'no_spd', 'fg', rate=FAST, own=True)
     text('speed_u', CX, 330, 80, '{{u:speedLc}}', 'no_mph', 'soft')
     # the gear alone in its box (P, R or N out of drive)
@@ -195,7 +197,7 @@ def build(fonts):
 if __name__ == '__main__':
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     fdir = root + '/apps/cluster_themes/hud/fonts/'
-    names = ('no_num', 'no_spd', 'no_mph', 'no_gear', 'no_word', 'no_rpm', 'no_head', 'no_panel', 'no_pnum',
+    names = ('no_num', 'no_spd', 'no_mph', 'no_gear', 'no_word', 'no_head', 'no_panel', 'no_pnum',
              'no_punit', 'no_fuel', 'no_lab', 'no_val', 'no_unit', 'no_rlab', 'no_rval', 'no_title', 'no_artist', 'no_time')
     fonts = {}
     for f in names:
