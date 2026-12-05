@@ -720,6 +720,13 @@ class HudApp {
             if (ctx.settings.get('tachResponse') === 'quick') ctx.settings.values.tachResponse = 'predict';
             ctx.settings.set('_tachPredict', 1);
         }
+        // 0.34.1: "Predictive with gear shifts" became the default; a car on the old default (Predictive, saved whether
+        // picked or not) moves to it once, where the app offers it; any other choice is kept
+        const tr = ctx.settings.item('tachResponse');
+        if (tr && (tr.options || []).some((o) => o[0] === 'shift') && ctx.settings.get('_tachShift') !== 1) {
+            if (ctx.settings.get('tachResponse') === 'predict') ctx.settings.values.tachResponse = 'shift';
+            ctx.settings.set('_tachShift', 1);
+        }
         ctx.settings.onChange((key) => {
             // a theme or layout picked anywhere (the page asks first, the kit's All settings list doesn't): no longer stepping aside
             if (['hudLayout', 'inComfort', 'inSport', 'inEco', 'byMode'].indexOf(key) >= 0 && this.screen.yielded) this.screen.release();
