@@ -75,6 +75,19 @@ A wide glass rev arc over a floor of raised hex tiles lit cyan, after a concept 
 
 All the type is Saira Italic. The layout is made by `tools/gen_hexa.py`; the floor and panels are one shader (hfloor), the arc another (hdash), each well under the size that reset the cluster.
 
+### Notte
+
+A chrome-ringed rev counter between a map panel and a now playing panel, on deep navy with blue edge light (Dec 5 2026).
+
+- **Rev counter:** a chrome bezel, full width across the top and thinner toward the foot, the ticks faintly mirrored in it; a charcoal scale band with a yellow zone to 7 and a red one to 8 (each with a glowing arc along the rim, 8 in red); a hub with its own chrome ring. Inside: the speed, its unit, the gear in a box (P, R or N out of drive) and AUTO or MANUAL. The tach passes behind the bottom panel's border. At the shift light the scale band and the bezel's inner wall flash red; the red zone brightens as it counts in.
+- **Header:** the drive mode on the left; the range and the clock on the right. Its blue-lit foot line sweeps up round the bezel.
+- **Left panel:** with "Show Waze map inside the theme" on, Waze's map, faded in at its edges; the next turn's card over it while a route sends turns (Apple Maps over CarPlay, BMW's own navigation; Waze sends none). Without the map: oil, coolant, intake and outside temperatures.
+- **Right panel:** now playing in dark glass: a tile with a note (the car sends no album art), the song, the artist and its progress.
+- **Pods** (left and right edges): coolant and oil temperature scales, each a ribbon from blue (cold) to red (hot) with three ticks, in °F or °C as the readings show; a small white mark across the ribbon shows the reading.
+- **Bottom:** the fuel (a slanted bar, white over blue), boost (intake with Show boost off) and oil pressure, each with a slim glowing bar and a white dot at the reading.
+
+The numbers, speed and gear are Saira Italic at its widest, the pods and bottom gauges Saira Italic, the rest Barlow. The layout is made by `tools/gen_notte.py`; the backdrop, the rev counter, the needle and the bottom gauges are four shaders (nobase, notach, noneedle, nobars); the pods are a picture (hud/pics/notte_pod.json).
+
 ### Viaggio
 
 Waze's map over the whole cluster, with a small rev counter at the left (Dec 3 2026). Turn on "Show Waze map inside the theme" for the map.

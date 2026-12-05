@@ -223,6 +223,27 @@ CLUSTER_FONTS = [
     ('ro_artist', 'Barlow-Medium.ttf', 20, ''.join(chr(i) for i in range(32, 127))),
     ('ro_time', 'Saira-Italic[wdth,wght].ttf', 15, DIGITS + ':-', 0, [500, 100]),
     ('ro_big', 'Saira-Italic[wdth,wght].ttf', 26, DIGITS + ':- APM', 0, [700, 100]),
+    # Notte (tools/gen_notte.py): Saira Italic (at its widest, semi-bold, for the tach's numbers, the speed and the gear; bold
+    # for the pods and the bottom gauges); Barlow for the header, the panels and small print
+    ('no_num', 'Saira-Italic[wdth,wght].ttf', 54, DIGITS, 0, [600, 125]),   # Saira Italic at its widest, semi-bold
+    ('no_spd', 'Saira-Italic[wdth,wght].ttf', 108, DIGITS + '-', 0, [600, 125], None, '', 0.0, 0, True),   # proportional digits
+    ('no_mph', 'Barlow-Medium.ttf', 23, LOWER + '/'),
+    ('no_gear', 'Saira-Italic[wdth,wght].ttf', 62, DIGITS + 'PRNDSM-', 0, [600, 125]),
+    ('no_word', 'Barlow-Medium.ttf', 15, UPPER + ' '),
+    ('no_rpm', 'Barlow-Medium.ttf', 14, 'RPMx 01'),
+    ('no_head', 'Barlow-Medium.ttf', 31, UPPER + DIGITS + LOWER + ' +:-.'),
+    ('no_panel', 'Barlow-Medium.ttf', 26, UPPER + LOWER + ' '),
+    ('no_pnum', 'Saira-Italic[wdth,wght].ttf', 25, DIGITS, 0, [750, 100]),
+    ('no_punit', 'Barlow-Medium.ttf', 24, '\u00b0FC'),
+    ('no_fuel', 'Barlow-Medium.ttf', 23, '012/'),
+    ('no_lab', 'Saira-Italic[wdth,wght].ttf', 23, UPPER + LOWER + ' ', 0, [700, 100]),
+    ('no_val', 'Saira-Italic[wdth,wght].ttf', 38, DIGITS + '.-', 0, [700, 100]),
+    ('no_unit', 'Saira-Italic[wdth,wght].ttf', 21, LOWER + UPPER + '\u00b0/%', 0, [700, 100]),
+    ('no_rlab', 'Barlow-Medium.ttf', 17, UPPER + ' '),
+    ('no_rval', 'Saira-Italic[wdth,wght].ttf', 40, DIGITS + '-', 0, [700, 100]),
+    ('no_title', 'Barlow-Medium.ttf', 34, ''.join(chr(i) for i in range(32, 127))),
+    ('no_artist', 'Barlow-Medium.ttf', 25, ''.join(chr(i) for i in range(32, 127))),
+    ('no_time', 'Barlow-Medium.ttf', 20, DIGITS + ':-'),
     # Hexa (tools/gen_hexa.py): Saira Italic (SIL OFL), its own slant; weight and width per use ([wght, wdth])
     ('hx_num', 'Saira-Italic[wdth,wght].ttf', 50, DIGITS, 0, [700, 118]),
     ('hx_gear', 'Saira-Italic[wdth,wght].ttf', 165, DIGITS + 'PRNDSM-', 0, [800, 125], None, '', 0.0, 5),   # hollow, red
@@ -240,7 +261,7 @@ PAD = 2
 ATLAS_W = 1024
 
 
-def bake(out, name, file, size, chars, stroke=0, weight=None, subs=None, tuck='', slant=0.0, outline=0):
+def bake(out, name, file, size, chars, stroke=0, weight=None, subs=None, tuck='', slant=0.0, outline=0, prop=False):
     """stroke: px of extra weight round every glyph (Michroma has one weight). weight: a named instance of a
     variable font (Orbitron: Regular .. Black), for the M theme's squared BMW-style gear, speed and numbers; or a list
     of axis values in the font's own order (Saira Italic: [weight, width], Hexa).
@@ -248,7 +269,8 @@ def bake(out, name, file, size, chars, stroke=0, weight=None, subs=None, tuck=''
     tuck: characters added to a font after layouts were built on its cell height (° on value / y_val, Nov 7 2026):
     they don't count towards the cell, and one that rises above it is drawn lower so its top meets the cell's.
     slant: an italic made by shearing (x shift per px above the baseline, 0.2 = about 11 degrees; the fonts have no italics).
-    outline: px; the glyph drawn hollow, only a ring that wide round its outline (Apex's gear)."""
+    outline: px; the glyph drawn hollow, only a ring that wide round its outline (Apex's gear).
+    prop: the digits keep their own widths (a narrow 1), not one shared advance (Notte's speed)."""
     font = ImageFont.truetype(os.path.join(SRC, file), size)
     if isinstance(weight, (list, tuple)): font.set_variation_by_axes(list(weight))   # axis values, in the font's order
     elif weight: font.set_variation_by_name(weight)
@@ -282,8 +304,9 @@ def bake(out, name, file, size, chars, stroke=0, weight=None, subs=None, tuck=''
         if slant:
             base = PAD - top
             img = img.transform(img.size, Image.AFFINE, (1, slant, -slant * base, 0, 1, 0), resample=Image.BICUBIC)
-        shift = (tab - adv) / 2 if c in DIGITS else 0
-        cells.append((c, img, round(l - PAD + shift), round(tab if c in DIGITS else adv)))
+        fixed = c in DIGITS and not prop
+        shift = (tab - adv) / 2 if fixed else 0
+        cells.append((c, img, round(l - PAD + shift), round(tab if fixed else adv)))
 
     # simple row packing
     x = y = 0

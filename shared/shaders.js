@@ -3975,4 +3975,409 @@ void main() {
 }
 `;
 
-module.exports = { shiftbar: SHIFTBAR, arc: ARC, revbar: REVBAR, lights: LIGHTS, fill: FILL, box: BOX, grid: GRID, segbar: SEGBAR, mdash: MDASH, mtach: MTACH, sdash: SDASH, boxes: BOXES, atext: ATEXT, meter: METER, gmeter: GMETER, revarc: REVARC, tiles: TILES, ribbon: RIBBON, deco: DECO, mview: MVIEW, vdash: VDASH, cdash: CDASH, ldash: LDASH, gdash: GDASH, adash: ADASH, gtext: GTEXT, rdash: RDASH, rneedle: RNEEDLE, hfloor: HFLOOR, hdash: HDASH, gibase: GIBASE, giface: GIFACE, gineedle: GINEEDLE, gihv: GIHV, robase: ROBASE, ropod: ROPOD, rogear: ROGEAR, vibase: VIBASE, vitach: VITACH };
+const NOBASE = `// The Notte theme's backdrop in one cluster-render "effect" layer (GLSL ES 1.00), layout made by tools/gen_notte.py: a deep
+// navy ground, blue light rising in the lower corners; a header band whose foot is a blue-lit line sweeping up round the
+// tach's bezel, a fine glass line under it; the two side panels (rounded, set in a dark recess, a light top rim): the left
+// one Waze's map (u_hole) or the drive readouts, the turn card's plate over the map; the right one dark glass with the
+// art tile and the song's progress; the tach's shadow; the bottom panel's border, curving up at its ends into the pods.
+// The tach, the pods (pictures), the bottom gauges and every word are layers over it. Mirrored about x 960 where both sides match.
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v_uv;
+uniform vec2 u_size;
+uniform vec4 u_geo;     // the tach's centre x, y, its bezel's outer radius; the bottom panel's top y
+uniform vec4 u_hole;    // Waze's map in the left panel while it shows (w 0: none)
+uniform vec4 u_card;    // the turn card: left, top, right, bottom
+uniform vec2 u_cardS;   // the card shows 0 / 1, the turn is near 0 / 1
+uniform vec4 u_tile;    // the art tile: left x, top y, size; night 0 / 1
+uniform vec4 u_prog;    // the song's progress: left x, right x, y, done 0..1 (< 0: none)
+
+float cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }
+vec3 put(vec3 c, vec3 k, float a) { return mix(c, k, clamp(a, 0.0, 1.0)); }
+float rbox(vec2 p, vec2 c, vec2 h, float r) { vec2 q = abs(p - c) - h + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return b + (a - b) * h - k * h * (1.0 - h); }
+// a line along y = f(x) that rises round the bezel: flat at y0, joining the circle of radius r round the tach (soft k)
+float rise(float x, float y0, float r, float k) {
+    float dx = x - u_geo.x;
+    float yc = abs(dx) < r ? u_geo.y - sqrt(r * r - dx * dx) : 999.0;
+    return smin(y0, yc, k);
+}
+// the bottom panel's top: flat, curving up over the last 150 px toward each side's pod
+float bottomY(float x) {
+    float q = min(x, 1920.0 - x), t = clamp((300.0 - q) / 150.0, 0.0, 1.0);
+    return u_geo.w - 70.0 * pow(t, 2.2);
+}
+
+void main() {
+    vec2 p = v_uv * u_size;
+    vec2 C = u_geo.xy;
+    float RT = u_geo.z, dx = p.x - C.x, d = length(p - C);
+    float xm = min(p.x, 1920.0 - p.x);          // as on the left side
+    bool right = p.x > C.x;
+    // --- the ground: near-black navy, blue light rising in the lower corners, a faint navy round the tach
+    float b = exp(-pow((xm + 20.0) / 190.0, 2.0) - pow((p.y - 440.0) / 220.0, 2.0));
+    vec3 c = vec3(4.0 + 14.0 * b, 5.0 + 66.0 * b, 7.0 + 126.0 * b) / 255.0;
+    float t = exp(-pow((d - RT - 20.0) / 80.0, 2.0)) * 0.5 + exp(-pow(dx / 600.0, 2.0) - pow((p.y - 330.0) / 300.0, 2.0)) * 0.35;
+    c += vec3(6.0, 12.0, 22.0) / 255.0 * t;
+    // --- the header band: navy, brighter toward the tach; its foot rises round the bezel, a black channel under it
+    float foot = rise(p.x, 132.0, RT + 3.0, 34.0);
+    if (p.y > 30.0 && p.y < foot && d > RT + 1.0) {
+        float v = clamp((p.y - 30.0) / 60.0, 0.0, 1.0), n = exp(-max(abs(dx) - RT, 0.0) / 260.0);
+        vec3 band = vec3(6.0 + 6.0 * n + 4.0 * v, 9.0 + 16.0 * n + 6.0 * v, 14.0 + 30.0 * n + 10.0 * v) / 255.0;
+        c = p.y < 128.0 ? max(c, band) : band;
+    }
+    if (p.y > foot && p.y < C.y && d > RT && d < RT + 15.0 && p.y > 140.0 && p.y < 520.0) c = vec3(3.0, 4.0, 6.0) / 255.0;
+    // --- the side panels: rounded, the left edge bowing out; a dark recess round them; the inner end under the tach's side
+    float PL = 172.0 + 40.0 * pow((p.y - 348.0) / 190.0, 2.0);
+    float sd = max(max(PL - xm, 158.0 - p.y), p.y - 514.0);
+    if (xm < 228.0 && p.y < 236.0) sd = max(sd, length(vec2(xm, p.y) - vec2(228.0, 236.0)) - 78.0);
+    float fy = clamp((p.y - 158.0) / 356.0, 0.0, 1.0);
+    float ma = 0.0;
+    if (sd < 20.0 && d > RT) {
+        float inn = smoothstep(RT + 8.0, RT + 40.0, d);      // the panel's end sinks into the channel by the tach
+        if (sd > 0.0) {
+            c = vec3(3.0, 4.0, 6.0) / 255.0;
+            c = put(c, vec3(78.0, 88.0, 108.0) / 255.0, cov(abs(sd - 19.0) - 0.5) * exp(-pow((p.y - 150.0) / 40.0, 2.0)) * 0.8);
+        } else {
+            vec3 body = mix(vec3(13.0, 32.0, 46.0), vec3(7.0, 14.0, 22.0), clamp((fy - 0.1) * 3.0, 0.0, 1.0)) / 255.0;
+            if (right) {     // dark glass: darker inside, lighter along its top
+                float g = 0.5 + 0.3 * exp(-(p.y - 160.0) / 40.0);
+                body *= 1.0 - (1.0 - g) * clamp(-sd / 14.0, 0.0, 1.0);
+            }
+            c = body;
+            // the rim: a light line along the top fading down the sides, blue down the outer edge, blue light at the foot
+            c = put(c, mix(vec3(182.0, 192.0, 206.0), vec3(30.0, 40.0, 56.0), clamp(fy * 1.6, 0.0, 1.0)) / 255.0, cov(abs(sd + 0.8) - 0.6));
+            c = put(c, vec3(44.0, 70.0, 110.0) / 255.0, cov(abs(sd + 1.5) - 1.0) * step(xm, 240.0) * step(198.0, p.y) * step(p.y, 504.0));
+            float fb = exp(-max(514.0 - p.y, 0.0) / 3.0) * smoothstep(200.0, 330.0, xm);
+            c += vec3(60.0, 140.0, 255.0) / 255.0 * fb * 0.55 * step(-2.5, sd);
+            if (!right) {
+                // Waze's map: in below the header, faded in from the left edge and the tach's side
+                if (u_hole.z > 0.0) {
+                    ma = clamp((p.y - 222.0) / 24.0, 0.0, 1.0) * clamp((xm - PL - 2.0) / 6.0, 0.0, 1.0) * clamp((d - RT - 16.0) / 26.0, 0.0, 1.0)
+                         * clamp((514.0 - p.y - 3.0) / 4.0, 0.0, 1.0);
+                } else {
+                    // the readouts' grid: faint lines between the four
+                    float gx = cov(abs(p.x - 455.0) - 0.5) * step(250.0, p.y) * step(p.y, 488.0);
+                    float gy = cov(abs(p.y - 368.0) - 0.5) * step(236.0, p.x) * step(p.x, 676.0);
+                    c = put(c, vec3(40.0, 62.0, 86.0) / 255.0, max(gx, gy) * 0.7);
+                }
+                // the turn card's plate (Apple Maps or BMW's own guidance), over the map; its edge blue while the turn is near
+                if (u_cardS.x > 0.5) {
+                    vec2 cc = (u_card.xy + u_card.zw) * 0.5, ch = (u_card.zw - u_card.xy) * 0.5;
+                    float cd = rbox(p, cc, ch, 13.0);
+                    float shd = 0.6 * clamp(1.0 - rbox(p - vec2(0.0, 4.0), cc, ch, 13.0) / 10.0, 0.0, 1.0);
+                    ma *= 1.0 - shd;
+                    c *= 1.0 - shd * 0.6;
+                    if (cd < 0.5) {
+                        ma = 0.0;
+                        c = put(c, vec3(8.0, 10.0, 13.0) / 255.0, cov(cd) * 0.94);
+                        c = put(c, u_cardS.y > 0.5 ? vec3(60.0, 160.0, 255.0) / 255.0 : vec3(150.0, 156.0, 166.0) / 255.0, cov(abs(cd + 0.8) - 0.6));
+                    }
+                }
+            } else {
+                // the art tile: deep violet, lighter at its top, a fine edge; the progress: a track, violet to the song's place
+                float td = rbox(p, u_tile.xy + u_tile.z * 0.5, vec2(u_tile.z * 0.5), 12.0);
+                float ty = clamp((p.y - u_tile.y) / u_tile.z, 0.0, 1.0);
+                c = put(c, mix(vec3(58.0, 30.0, 92.0), vec3(18.0, 14.0, 40.0), ty) / 255.0, cov(td));
+                c = put(c, vec3(86.0, 80.0, 120.0) / 255.0, cov(abs(td) - 0.6));
+                float px = u_prog.x + (u_prog.y - u_prog.x) * max(u_prog.w, 0.0);
+                float pd = rbox(p, vec2((u_prog.x + u_prog.y) * 0.5, u_prog.z), vec2((u_prog.y - u_prog.x) * 0.5, 3.0), 3.0);
+                c = put(c, (u_prog.w >= 0.0 && p.x <= px) ? vec3(160.0, 80.0, 255.0) / 255.0 : vec3(60.0, 66.0, 80.0) / 255.0, cov(pd));
+                if (u_prog.w >= 0.0) {
+                    float hd = length(p - vec2(px, u_prog.z));
+                    c += vec3(0.55, 0.35, 1.0) * exp(-hd / 7.0) * 0.35;
+                    c = put(c, vec3(240.0, 232.0, 255.0) / 255.0, cov(hd - 8.0));
+                }
+            }
+            c = mix(vec3(3.0, 4.0, 6.0) / 255.0, c, inn);
+            ma *= inn;
+        }
+    }
+    // --- the header's foot line: blue-lit, brightest near the tach, a glow under it; the panels' glass line under that
+    float fdx = (rise(p.x + 1.0, 132.0, RT + 3.0, 34.0) - rise(p.x - 1.0, 132.0, RT + 3.0, 34.0)) * 0.5;
+    float fl = abs(p.y - foot) / sqrt(1.0 + fdx * fdx);
+    float fa = clamp(min(p.x - 150.0, 1770.0 - p.x) / 200.0, 0.0, 1.0) * step(RT + 3.0, d);
+    float near = exp(-max(abs(dx) - 150.0, 0.0) / 220.0);
+    c += vec3(40.0, 130.0, 255.0) / 255.0 * exp(-pow(fl / 5.0, 2.0)) * 0.6 * fa * (0.5 + 0.5 * near);
+    c = put(c, vec3(80.0 + 90.0 * near, 140.0 + 90.0 * near, 230.0 + 25.0 * near) / 255.0, cov(fl - 1.0) * fa);
+    float g2 = rise(p.x, 158.0, RT + 1.0, 20.0);
+    float g2d = (rise(p.x + 1.0, 158.0, RT + 1.0, 20.0) - rise(p.x - 1.0, 158.0, RT + 1.0, 20.0)) * 0.5;
+    float ga = clamp(min(p.x - 170.0, 1750.0 - p.x) / 120.0, 0.0, 1.0) * step(RT + 3.0, d);
+    c = put(c, vec3(214.0, 230.0, 255.0) / 255.0, cov(abs(p.y - g2) / sqrt(1.0 + g2d * g2d) - 0.9) * ga * 0.94);
+    // --- the tach's shadow round its bezel
+    c *= 1.0 - 0.75 * exp(-max(length(p - C - vec2(0.0, 10.0)) - RT, 0.0) / 14.0) * step(RT, d);
+    // --- the bottom panel: black under a line that runs straight under the tach and curves up into the pods, a cool white
+    // brightest under the tach, blue as it rises, a blue glow under it; the corners' blue light faint through the black
+    float by = bottomY(p.x), up = clamp((300.0 - xm) / 150.0, 0.0, 1.0);
+    float byd = (bottomY(p.x + 1.0) - bottomY(p.x - 1.0)) * 0.5;
+    float bl = (p.y - by) / sqrt(1.0 + byd * byd);
+    if (bl > 0.0) c = vec3(4.0, 5.0, 7.0) / 255.0 + vec3(14.0, 66.0, 126.0) / 255.0 * b * 0.38 * pow(clamp((200.0 - xm) / 120.0, 0.0, 1.0), 1.4);
+    float tt = exp(-pow(dx / 620.0, 2.0));
+    float e = (xm > 152.0 ? 1.0 : clamp((xm - 146.0) / 6.0, 0.0, 1.0)) * (1.0 - 0.75 * pow(up, 3.0));
+    c += vec3(50.0, 130.0, 255.0) / 255.0 * exp(-pow((bl - 3.0) / 4.0, 2.0)) * (110.0 * tt + 170.0 * up) / 255.0 * e * 0.8;
+    vec3 lc = vec3(60.0 + 180.0 * tt - 10.0 * up, 70.0 + 174.0 * tt + 70.0 * up, 90.0 + 164.0 * tt + 150.0 * up) / 255.0;
+    c = put(c, min(lc * e, vec3(1.0)), cov(abs(bl) - 0.9) * step(0.01, e));
+    // deeper blacks: the darks pulled down, the lights kept (not the map's)
+    c = pow(clamp(c, 0.0, 1.0), vec3(1.22));
+    if (u_tile.w > 0.5) c *= 0.8;
+    gl_FragColor = vec4(c, 1.0 - ma);
+}
+`;
+
+const NOTACH = `// The Notte theme's rev counter (GLSL ES 1.00), layout made by tools/gen_notte.py: a chrome bezel, full width across the
+// top and thinner as it rounds to the foot (a dark gap inside it there), the ticks mirrored faintly in its inner wall; a
+// charcoal scale band (white ticks, a yellow zone to 7 and a red one to 8, each with a bright glowing arc along the rim,
+// the redline a hot line), a dark inner face, a hub with its own chrome ring and a glass sheen, the gear's box under the
+// speed. Cut off at the bottom panel's border (u_tach.w). The numbers, the speed and the gear are text layers over it,
+// the needle a layer over those.
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v_uv;
+uniform vec2 u_size;
+uniform vec4 u_tach;    // centre x, y (this layer), the bezel's outer radius, the bottom panel's top y (this layer)
+uniform vec4 u_misc;    // night 0 / 1
+uniform vec2 u_shift;   // the shift light: count 0..1 (the red zone brightens), flash 0 / 1 (the band and the wall go red)
+
+float cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }
+vec3 put(vec3 c, vec3 k, float a) { return mix(c, k, clamp(a, 0.0, 1.0)); }
+
+void main() {
+    vec2 p = v_uv * u_size, q = p - u_tach.xy;
+    float RO = u_tach.z, d = length(q);
+    if (d > RO + 1.0 || p.y > u_tach.w) { gl_FragColor = vec4(0.0); return; }
+    const float S = 1.15;
+    float a = degrees(atan(q.x, -q.y));                    // 0 at 12 o'clock, clockwise
+    float top = max(cos(radians(a)), 0.0);
+    float BW = 14.0 * S, RI = RO - BW, RF = RI - 7.0 * S;  // the bezel's full width, its inner edge, the face's edge
+    vec3 c = vec3(0.016, 0.02, 0.027);
+    // --- the bezel: a chrome tube, brightest across its top, thinner toward the foot (a dark gap inside it there)
+    float bw = (6.0 + 8.0 * pow((1.0 + cos(radians(a))) * 0.5, 1.3)) * S;
+    if (d > RO - bw) {
+        float u = (RO - d) / bw, prof = pow(sin(3.14159 * clamp(u, 0.0, 1.0)), 0.7);
+        vec3 hi = mix(vec3(128.0, 136.0, 150.0), vec3(250.0, 252.0, 255.0), pow(top, 0.7)) / 255.0;
+        c = mix(vec3(14.0, 16.0, 20.0) / 255.0, hi, prof);
+        c = put(c, vec3(1.0), cov(abs(d - RO + 2.2 * S) - 0.6) * 0.78 * pow(top, 3.0));
+    }
+    // a slim dark ring inside the bezel, then a grey one
+    c = put(c, vec3(3.0, 4.0, 6.0) / 255.0, cov(abs(d - RI + 2.5 * S) - 2.0 * S));
+    c = put(c, mix(vec3(30.0, 32.0, 38.0), vec3(70.0, 74.0, 84.0), top) / 255.0, cov(abs(d - RI + 5.5 * S) - 1.0 * S));
+    // the ticks mirrored in the bezel's inner wall, all the way round the scale (not in the zones)
+    float A0 = -128.0, SW = 240.0;
+    float f = (a - A0) / SW * 80.0, k = floor(f + 0.5), m = abs(f - k) * radians(SW / 80.0) * d;
+    bool big = abs(mod(k, 10.0)) < 0.5, hlf = abs(mod(k, 5.0)) < 0.5;
+    if (d > RF + 1.5 * S && d < RO - bw + 2.0 && k >= 0.0 && k < 63.0) {
+        float len = big ? 9.0 : hlf ? 6.0 : 4.5;
+        // strongest across the top, fainter down the sides (the left side's ticks show a little too)
+        float rl = cov(m - (big ? 1.8 : hlf ? 0.9 : 0.6) * S) * step(d, RF + len * S) * (0.5 + 0.5 * pow(top, 1.5));
+        c = put(c, vec3(0.92, 0.94, 0.98), rl * (big ? 0.59 : 0.41));
+    }
+    // the zones' glow mirrored in the bezel's inner wall (where the ticks are mirrored), not on its chrome lip: yellow by
+    // 6.3..7, red by 7..8, brightest next to the face
+    if (d >= RF && d < RO - bw + 1.0) {
+        float zv = (a - A0) / SW * 8.0;
+        float ze = max(clamp((zv - 6.3) * 8.0, 0.0, 1.0) * clamp((8.02 - zv) * 20.0, 0.0, 1.0), u_shift.y * step(-0.05, zv) * step(zv, 8.02));
+        vec3 zc = (zv < 7.0 && u_shift.y < 0.5) ? vec3(1.0, 0.87, 0.14) : vec3(1.0, 0.13, 0.12);
+        float zf = clamp((d - RF) / max(RO - bw - RF, 1.0), 0.0, 1.0);
+        c = mix(c, zc * (0.8 - 0.45 * zf), ze * (0.9 - 0.35 * zf) * clamp(RO - bw + 1.0 - d, 0.0, 1.0));
+    }
+    if (d < RF) {
+        // --- the face: a charcoal scale band (lighter at its upper left, darker under the bezel), a dark middle
+        float lt = 0.5 + 0.5 * (-(q.x + q.y) / (RF * 1.414));
+        float RS = RF - 92.0 * S;                          // the step down from the scale band to the inner face
+        float v = d > RS ? (44.0 + 14.0 * lt * lt - 12.0 * max((d - (RF - 16.0 * S)) / (16.0 * S), 0.0)) : (8.0 + 6.0 * lt * lt - 3.0 * pow(d / RF, 4.0));
+        c = vec3(v, v * (d > RS ? 1.02 : 1.04), v * (d > RS ? 1.07 : 1.16)) / 255.0;
+        // the bezel's shadow on the face, the step's: dark under it, a faint light edge on its lower right
+        c *= 1.0 - (0.47 + 0.31 * top) * exp(-(RF - d) / (5.0 * S));
+        c *= 1.0 - 0.66 * exp(-pow((d - RS + 1.0) / (3.0 * S), 2.0));
+        c = put(c, mix(vec3(40.0, 44.0, 52.0), vec3(110.0, 116.0, 128.0), max(cos(radians(a - 140.0)), 0.0)) / 255.0, cov(abs(d - RS - 1.5 * S) - 0.6 * S));
+        // --- the zones: yellow 6.3..7, red 7..8: dark and see-through inside, a bright band along the rim, glowing
+        float rv = (a - A0) / SW * 8.0;
+        if (d > RS && rv > 6.3 && rv < 8.0) {
+            float u = (d - RS) / (91.0 * S), e = min(min((rv - 6.3) * 6.0, (8.0 - rv) * 30.0), 1.0);
+            vec3 zi, zo; float al;
+            if (rv < 7.0) { zi = vec3(120.0, 110.0, 8.0); zo = vec3(190.0, 176.0, 16.0); al = 0.8; if (u > 0.6) { zi = zo = vec3(255.0, 226.0, 36.0); al = 0.97; } }
+            else {
+                zi = vec3(34.0, 2.0, 4.0); zo = vec3(96.0, 6.0, 10.0); al = 0.7 + 0.2 * u;
+                if (u > 0.6) { zi = vec3(228.0, 18.0, 24.0); zo = vec3(255.0, 44.0, 40.0); al = 0.98; }
+                if (u < 0.04) { zi = zo = vec3(200.0, 20.0, 24.0); al = 0.9; }
+            }
+            c = mix(c, mix(zi, zo, pow(u, 1.3)) / 255.0, al * e);
+        }
+        float rg = exp(-pow((d - RF + 14.0 * S) / (11.0 * S), 2.0));
+        c += vec3(1.0, 0.12, 0.12) * rg * 0.2 * step(7.0, rv) * step(rv, 8.0);
+        c += vec3(1.0, 0.86, 0.16) * rg * 0.08 * step(6.35, rv) * step(rv, 7.0);
+        c += vec3(1.0, 0.12, 0.12) * rg * 0.5 * u_shift.x * (1.0 - u_shift.y) * step(7.0, rv) * step(rv, 8.0);
+        c = mix(c, vec3(1.0, 0.1, 0.06), u_shift.y * 0.5 * step(RS, d));
+        // the redline: a hot line across the band, glowing
+        float a7 = A0 + SW * 7.0 / 8.0, m7 = abs(a - a7) * 0.01745 * d, on7 = step(RS, d);
+        c += vec3(1.0, 0.35, 0.12) * exp(-pow(m7 / (4.0 * S), 2.0)) * 0.5 * on7;
+        c = put(c, vec3(1.0, 0.59, 0.24), cov(m7 - 1.2 * S) * on7);
+        // --- the ticks: white, long each thousand, mid at the halves; in the zones dark notches, pale pink at 7 and 8
+        if (f > -0.5 && f < 80.5 && d > RF - 26.0 * S && d < RF - 4.0 * S) {
+            float r0 = RF - (big ? 26.0 : hlf ? 16.0 : 11.0) * S;
+            vec3 tc = k < 70.0 ? vec3(238.0, 240.0, 246.0) : big ? vec3(250.0, 190.0, 196.0) : vec3(90.0, 8.0, 10.0);
+            if (k >= 63.0 && k < 70.0 && !big) tc = vec3(120.0, 110.0, 10.0);
+            c = put(c, tc / 255.0, cov(m - (big ? 2.2 : hlf ? 1.0 : 0.65) * S) * step(r0, d));
+        }
+        // --- the hub: its shadow, a dark disc, a chrome ring (lit from the upper left), a black edge, a glass sheen
+        float RH = 132.0 * S, ah = max(cos(radians(a + 25.0)), 0.0);
+        c *= 1.0 - 0.78 * exp(-max(length(q - vec2(0.0, 6.0 * S)) - RH - 12.0 * S, 0.0) / (8.0 * S)) * step(RH + 9.0 * S, d);
+        if (d < RH + 12.5 * S) {
+            if (d > RH) {
+                float u = (d - RH) / (9.0 * S), prof = pow(sin(3.14159 * clamp(u, 0.0, 1.0)), 0.8);
+                c = mix(vec3(12.0, 14.0, 18.0) / 255.0, mix(vec3(70.0, 76.0, 88.0), vec3(232.0, 238.0, 250.0), pow(ah, 1.3)) / 255.0, prof * step(u, 1.0));
+                c = put(c, vec3(1.0), cov(abs(d - RH - 7.0 * S) - 0.5) * 0.75 * pow(ah, 4.0));
+                c = put(c, vec3(0.0), cov(abs(d - RH - 11.0 * S) - 1.2 * S) * 0.92);
+            } else {
+                c = vec3(7.0, 8.0, 11.0) / 255.0;
+                float sh = smoothstep(-0.2, 0.25, -q.y / RH - 0.42) * step(d, RH - 4.0);
+                c += vec3(120.0, 150.0, 200.0) / 255.0 * 0.13 * sh;
+                // the gear's box under the speed
+                vec2 bc = vec2(0.0, 69.0), bh = vec2(57.5, 30.0);
+                vec2 bq = abs(q - bc) - bh + 10.4;
+                float bd = length(max(bq, 0.0)) + min(max(bq.x, bq.y), 0.0) - 10.4;
+                c = put(c, vec3(12.0, 14.0, 19.0) / 255.0, cov(bd));
+                c = put(c, vec3(150.0, 158.0, 174.0) / 255.0, cov(abs(bd + 0.9) - 0.85));
+            }
+        }
+    }
+    c = pow(clamp(c, 0.0, 1.0), vec3(1.22));                // deeper blacks, as the backdrop's
+    if (u_misc.x > 0.5) c *= 0.82;
+    gl_FragColor = vec4(c, cov(d - RO) * cov(p.y - u_tach.w + 0.5));
+}
+`;
+
+const NONEEDLE = `// The Notte theme's needle on a layer of its own over the numbers (GLSL ES 1.00): from the hub's ring to the ticks, red
+// with a soft red glow and a pale hot core; the rest see-through. Cut off at the bottom panel's border.
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v_uv;
+uniform vec2 u_size;
+uniform vec4 u_tach;    // centre x, y (this layer), the face's radius, revs 0..1 of 8000
+uniform vec2 u_cut;     // the bottom panel's top y (this layer), 0
+float cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }
+void main() {
+    vec2 p = v_uv * u_size, q = p - u_tach.xy;
+    float an = radians(-128.0 + 240.0 * u_tach.w);
+    vec2 un = vec2(sin(an), -cos(an)), nn = vec2(cos(an), sin(an));
+    float r0 = 132.0 * 1.15 + 16.0, r1 = u_tach.z - 7.0;
+    float al = dot(q, un), pe = abs(dot(q, nn));
+    float seg = clamp(al - r0 + 1.0, 0.0, 1.0) * clamp(r1 - al + 1.0, 0.0, 1.0);
+    float ge = exp(-pow(pe / 7.0, 2.0)) * smoothstep(r0 - 8.0, r0 + 6.0, al) * smoothstep(r1 + 8.0, r1 - 6.0, al);
+    vec4 o = vec4(1.0, 0.2, 0.12, 0.55 * ge);
+    o = mix(o, vec4(1.0, 0.31, 0.235, 1.0), cov(pe - 2.6) * seg);
+    o.rgb = mix(o.rgb, vec3(1.0, 0.86, 0.82), cov(pe - 0.7) * seg * 0.9);
+    o.a *= cov(p.y - u_cut.x + 0.5);
+    gl_FragColor = o;
+}
+`;
+
+const NOMARK = `// The reading's mark on a Notte pod's ribbon (GLSL ES 1.00): a short white bar across the ribbon at u_mark, a soft glow
+// round it; the rest see-through.
+precision mediump float;
+varying vec2 v_uv;
+uniform vec2 u_size;
+uniform vec4 u_mark;    // x, y (this layer), half its width, shown 0 / 1
+void main() {
+    vec2 p = v_uv * u_size;
+    float dx = abs(p.x - u_mark.x) - u_mark.z, dy = abs(p.y - u_mark.y);
+    float bar = clamp(0.5 - max(dx, dy - 1.7), 0.0, 1.0);
+    float glow = exp(-max(dy - 1.7, 0.0) / 2.5) * exp(-max(dx, 0.0) / 2.5) * 0.5;
+    gl_FragColor = vec4(1.0, 1.0, 1.0, max(bar, glow) * u_mark.w);
+}
+`;
+
+const NOBARS = `// Notte's bottom gauges (GLSL ES 1.00), layout made by tools/gen_notte.py: the fuel, a slanted bar in a fine white rim,
+// six segments filled white over blue to the level, a red sliver at E and a violet tint over the low end, the half
+// marked; two slim slanted bars (boost and oil pressure: blue, light blue, lavender, red) glowing, split in five, a
+// white dot at the reading; a fine divider between them. Black elsewhere is see-through (the backdrop's panel shows).
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v_uv;
+uniform vec2 u_size;
+uniform vec4 u_fuel;    // the fuel bar (this layer): left x and right x at its foot, top y, foot y
+uniform vec2 u_lvl;     // the fuel level 0..1 (< 0: none), 0
+uniform vec4 u_bar0;    // a bar (this layer): left x, right x, middle y, the reading 0..1 (< 0: none)
+uniform vec4 u_bar1;
+uniform vec4 u_div;     // the divider: x, top y, foot y, 0
+
+float cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }
+vec3 put(vec3 c, vec3 k, float a) { return mix(c, k, clamp(a, 0.0, 1.0)); }
+// paint k with coverage v over the straight colour c and its alpha a
+void over(inout vec3 c, inout float a, vec3 k, float v) { v = clamp(v, 0.0, 1.0); float n = v + a * (1.0 - v); c = n > 0.0 ? (k * v + c * a * (1.0 - v)) / n : c; a = n; }
+vec3 barC(float t) {
+    vec3 c = t < 0.45 ? mix(vec3(30.0, 120.0, 250.0), vec3(90.0, 200.0, 255.0), t / 0.45)
+           : t < 0.7 ? mix(vec3(90.0, 200.0, 255.0), vec3(215.0, 205.0, 255.0), (t - 0.45) / 0.25)
+           : t < 0.74 ? mix(vec3(215.0, 205.0, 255.0), vec3(240.0, 40.0, 60.0), (t - 0.7) / 0.04) : vec3(240.0, 40.0, 60.0);
+    return c / 255.0;
+}
+
+void main() {
+    vec2 p = v_uv * u_size;
+    vec3 c = vec3(0.0);
+    float a = 0.0;
+    // --- the fuel
+    float FX0 = u_fuel.x, FW = u_fuel.y - u_fuel.x, FY0 = u_fuel.z, FY1 = u_fuel.w, SL = 24.0;
+    float off = SL * (FY1 - p.y) / (FY1 - FY0), s = (p.x - off - FX0) / FW;
+    float ex = min(s, 1.0 - s) * FW * 0.996, ey = min(p.y - FY0, FY1 - p.y);
+    float fe = min(ex, ey);
+    if (fe > -1.5) {
+        float inF = cov(-fe);
+        over(c, a, vec3(10.0, 12.0, 18.0) / 255.0, inF);
+        float yy = (p.y - FY0) / (FY1 - FY0);
+        vec3 fc = yy < 0.44 ? vec3(250.0, 251.0, 255.0) : yy < 0.54 ? mix(vec3(250.0, 251.0, 255.0), vec3(60.0, 130.0, 245.0), (yy - 0.44) / 0.1) : mix(vec3(60.0, 130.0, 245.0), vec3(30.0, 96.0, 235.0), (yy - 0.54) / 0.46);
+        fc /= 255.0;
+        if (s < 0.3 && p.y > FY0 + 12.0) fc = mix(fc, vec3(150.0, 60.0, 220.0) / 255.0, 0.43 * (1.0 - s / 0.3));
+        float lv = u_lvl.x;
+        if (lv > 0.0) c = put(c, fc, cov(-(fe - 2.5)) * cov((s - lv) * FW));
+        float sx = s * FW;
+        c = put(c, vec3(235.0, 20.0, 30.0) / 255.0, cov(-(ey - 2.5)) * step(1.0, sx) * step(sx, 9.0) * step(0.0, lv));
+        float gq = abs(fract(s * 6.0 + 0.5) - 0.5) * FW / 6.0;
+        c = put(c, vec3(20.0, 26.0, 40.0) / 255.0, cov(gq - 0.7) * step(0.08, s) * step(s, 0.92) * cov(-(ey - 2.0)));
+        over(c, a, vec3(235.0, 238.0, 244.0) / 255.0, cov(abs(fe) - 0.9));
+    }
+    // the half mark, a little proud of the bar
+    float hm = abs(p.x - off - FX0 - 0.5 * FW);
+    float hk = cov(hm - 1.2) * step(FY0 - 5.0, p.y) * step(p.y, FY1 + 4.0);
+    over(c, a, vec3(250.0, 250.0, 252.0) / 255.0, hk);
+    // --- the two bars
+    for (int i = 0; i < 2; i++) {
+        vec4 B = i == 0 ? u_bar0 : u_bar1;
+        float h = 8.0, sl = 6.0, bo = sl * ((B.z + h * 0.5) - p.y) / h;
+        float t = (p.x - bo - B.x) / (B.y - B.x), dy = abs(p.y - B.z) - h * 0.5;
+        float dx = (min(t, 1.0 - t)) * (B.y - B.x);
+        float inB = cov(-min(dx, -dy));
+        vec3 bc = barC(clamp(t, 0.0, 1.0));
+        // the glow round it
+        float gl = exp(-max(max(-dx, dy), 0.0) / 4.0) * 0.45 * step(-12.0, dx);
+        over(c, a, bc, gl);
+        over(c, a, bc, inB);
+        float sq = abs(fract(t * 5.0 + 0.5) - 0.5) * (B.y - B.x) / 5.0;
+        c = put(c, vec3(10.0, 20.0, 40.0) / 255.0, cov(sq - 0.6) * step(0.1, t) * step(t, 0.9) * inB);
+        if (B.w >= 0.0) {
+            float dd = length(p - vec2(B.x + (B.y - B.x) * B.w + sl * 0.5, B.z));
+            float dg = exp(-max(dd - 5.0, 0.0) / 4.0) * 0.75;
+            over(c, a, vec3(1.0), dg);
+            over(c, a, vec3(1.0), cov(dd - 6.0));
+        }
+    }
+    // --- the divider
+    float dv = cov(abs(p.x - u_div.x) - 0.7) * step(u_div.y, p.y) * step(p.y, u_div.z);
+    over(c, a, vec3(120.0, 126.0, 140.0) / 255.0, dv);
+    gl_FragColor = vec4(clamp(c, 0.0, 1.0), clamp(a, 0.0, 1.0));
+}
+`;
+
+module.exports = { nobase: NOBASE, notach: NOTACH, noneedle: NONEEDLE, nobars: NOBARS, nomark: NOMARK, shiftbar: SHIFTBAR, arc: ARC, revbar: REVBAR, lights: LIGHTS, fill: FILL, box: BOX, grid: GRID, segbar: SEGBAR, mdash: MDASH, mtach: MTACH, sdash: SDASH, boxes: BOXES, atext: ATEXT, meter: METER, gmeter: GMETER, revarc: REVARC, tiles: TILES, ribbon: RIBBON, deco: DECO, mview: MVIEW, vdash: VDASH, cdash: CDASH, ldash: LDASH, gdash: GDASH, adash: ADASH, gtext: GTEXT, rdash: RDASH, rneedle: RNEEDLE, hfloor: HFLOOR, hdash: HDASH, gibase: GIBASE, giface: GIFACE, gineedle: GINEEDLE, gihv: GIHV, robase: ROBASE, ropod: ROPOD, rogear: ROGEAR, vibase: VIBASE, vitach: VITACH };

@@ -307,6 +307,24 @@ const visible = require('./visible');
 const sun = require('./sun');
 const textRaster = require('./hud_text');
 const { paintIcon } = require('./icons');
+const hudData = require('./hud_data');
+const zlib = require('zlib');
+// a ready-made picture from the app's data (hud/pics/<name>.json: { w, h, z }: base64 of the deflated RGBA rows, made
+// on the Mac), "flip" mirrors it left to right; drawn by an icon widget with "icon": "picture" (Notte's pods)
+const PICS = {};
+function paintPicture(name, w, h, flip) {
+    const key = name + (flip ? '|f' : '');
+    if (PICS[key]) return PICS[key];
+    const out = Buffer.alloc(w * h * 4, 0), p = hudData.json('pics/' + name + '.json') || {};
+    if (p.z && p.w && p.h) {
+        const px = zlib.inflateSync(Buffer.from(p.z, 'base64'));
+        for (let y = 0; y < Math.min(h, p.h); y++) {
+            for (let x = 0; x < Math.min(w, p.w); x++) px.copy(out, (y * w + (flip ? w - 1 - x : x)) * 4, (y * p.w + x) * 4, (y * p.w + x) * 4 + 4);
+        }
+    }
+    PICS[key] = out;
+    return out;
+}
 const { paintCarTop, paintCarXray, paintHexaPanel } = require('./car_top');
 const shaders = require('./shaders');
 const calibration = require('./calibration');
@@ -355,7 +373,7 @@ const SHIFT_NEAR = 60;           // rpm
 const SHIFT_MIN = 250;           // a shift that changes the revs by less than this, or by more than SHIFT_MOST, is left to the readings
 const SHIFT_MOST = 3500;
 const SHIFT_KMH = 15;            // only above this speed (a slipping torque converter below it)
-const SHIFT_DASH = { cdash: 1, ldash: 1, adash: 1, gdash: 1, rdash: 1, hdash: 1, gibase: 1, giface: 1, ropod: 1 };   // dashes whose u_shift _tachTick sends
+const SHIFT_DASH = { cdash: 1, ldash: 1, adash: 1, gdash: 1, rdash: 1, hdash: 1, gibase: 1, giface: 1, ropod: 1, notach: 1 };   // dashes whose u_shift _tachTick sends
 const PULL_LOW = 0.2, PULL_RESET_MS = 4000, PULL_SHOW = 0.3;   // Vetro's peak boost: bar under which a pull ends, ms, bar to show from
 const REV_PEAK_DROP = 0.06, REV_PEAK_HOLD = 400, REV_PEAK_FADE = 1000, REV_PEAK_MIN = 0.45;   // Vetro's lit ladder: its peak mark
 const HEXA_PEAK_HOLD = 2500;
@@ -462,7 +480,7 @@ function mediaText(v) {
 /** Seconds as m:ss. */
 function clockOf(sec) { const t = Math.max(0, Math.floor(sec)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }   // its speed scale: 0..200 mph by 20, 0..330 km/h by 30 (linear)
 const ROAD_DASH_M = 12;            // the Sport road: metres per dash and gap (shaders.js sdash u_road)
-const CUE_TYPES = { lights: true, shiftbar: true, revbar: true, revarc: true, ribbon: true, mtach: true, cdash: true, ldash: true, gdash: true, adash: true, rdash: true, hdash: true, gibase: true, giface: true, ropod: true };
+const CUE_TYPES = { lights: true, shiftbar: true, revbar: true, revarc: true, ribbon: true, mtach: true, cdash: true, ldash: true, gdash: true, adash: true, rdash: true, hdash: true, gibase: true, giface: true, ropod: true, notach: true };
 // the shift-light test (page.js Alerts): rpm climbs from TEST_FROM to just past the shift point, then holds
 const TEST_FROM = 1500, TEST_CLIMB_MS = 2500, TEST_HOLD_MS = 1200;
 // night colours (Cluster Themes "nightDim"): after sunset the theme's whites and greys go to this brightness
@@ -2588,6 +2606,7 @@ class HudApp {
         else if (w.type === 'icon' && w.icon === 'carTop') this._blit(x, null, paintCarTop(w.w, w.h));   // the tyre panel's car (car_top.js)
         else if (w.type === 'icon' && w.icon === 'carXray') this._blit(x, null, paintCarXray(w.w, w.h));   // Vetro's x-ray car
         else if (w.type === 'icon' && w.icon === 'hexaPanel') this._blit(x, null, paintHexaPanel(w.w, w.h, w.pts.map((p) => [p[0] - w.x, p[1] - w.y])));   // Hexa's HV panel
+        else if (w.type === 'icon' && w.icon === 'picture') this._blit(x, null, paintPicture(w.pic, w.w, w.h, w.flip === true));
         else if (w.type === 'icon') this._blit(x, null, paintIcon(w.icon, w.w, w.h, color(t, w.color || 'fg')));
         if (w.type === 'cdash' || w.type === 'ldash' || w.type === 'gdash' || w.type === 'adash' || w.type === 'rdash' || w.type === 'gibase' || w.type === 'robase') this._dashLook(x);
         if (w.type === 'sdash') {
@@ -2774,6 +2793,43 @@ class HudApp {
             c.uniform(ref, 'u_cardS', [0, 0]);
             c.uniform(ref, 'u_face', this.setting('viaggioFace') === 'black' || this.setting('viaggioFace') === 'red' ? VIAGGIO_FACES.yellow.face : F.face);
             c.uniform(ref, 'u_hole', this._hole(w));
+        } else if (w.type === 'nobase') {
+            // Notte's backdrop (tools/gen_notte.py): "geo" [tach cx, cy, its bezel's outer radius, the bottom panel's top],
+            // "card" [x0, y0, x1, y1] the turn card, "tile" [x, y, size] the art tile, "prog" [x0, x1, y] the song's
+            // progress; the map in the left panel ("hole"); a full-panel layer at 0, 0
+            c.uniform(ref, 'u_size', [w.w, w.h]);
+            c.uniform(ref, 'u_geo', w.geo);
+            c.uniform(ref, 'u_hole', this._hole(w));
+            c.uniform(ref, 'u_card', w.card);
+            c.uniform(ref, 'u_cardS', [0, 0]);
+            c.uniform(ref, 'u_tile', w.tile.concat([this.nightOn ? 1 : 0]));
+            c.uniform(ref, 'u_prog', w.prog.concat([-1]));
+        } else if (w.type === 'notach') {
+            // Notte's rev counter: "tach" [cx, cy, the bezel's outer radius] on the panel, "cut" the bottom panel's top
+            c.uniform(ref, 'u_size', [w.w, w.h]);
+            c.uniform(ref, 'u_tach', [w.tach[0] - w.x, w.tach[1] - w.y, w.tach[2], w.cut - w.y]);
+            c.uniform(ref, 'u_misc', [this.nightOn ? 1 : 0, 0, 0, 0]);
+            c.uniform(ref, 'u_shift', [0, 0]);
+        } else if (w.type === 'nomark') {
+            // the reading's mark on a Notte pod: "curve" [[y, x, width] ...] the ribbon's middle down the panel, "pod"
+            // { signal, us: [hot, mid, cold], metric: [...] } the scale's three numbers
+            c.uniform(ref, 'u_size', [w.w, w.h]);
+            c.uniform(ref, 'u_mark', [0, 0, 0, 0]);
+        } else if (w.type === 'noneedle') {
+            // Notte's needle over the numbers: "tach" [cx, cy, the face's radius], "cut" the bottom panel's top
+            c.uniform(ref, 'u_size', [w.w, w.h]);
+            c.uniform(ref, 'u_tach', [w.tach[0] - w.x, w.tach[1] - w.y, w.tach[2], 0]);
+            c.uniform(ref, 'u_cut', [w.cut - w.y, 0]);
+        } else if (w.type === 'nobars') {
+            // Notte's bottom gauges: "fuel" [x0, x1 at its foot, y0, y1], "bars" (2: { x0, x1, y, signal, min, max, alt... }),
+            // "div" [x, y0, y1], all on the panel
+            const F = w.fuel, B = w.bars;
+            c.uniform(ref, 'u_size', [w.w, w.h]);
+            c.uniform(ref, 'u_fuel', [F[0] - w.x, F[1] - w.x, F[2] - w.y, F[3] - w.y]);
+            c.uniform(ref, 'u_lvl', [-1, 0]);
+            c.uniform(ref, 'u_bar0', [B[0].x0 - w.x, B[0].x1 - w.x, B[0].y - w.y, -1]);
+            c.uniform(ref, 'u_bar1', [B[1].x0 - w.x, B[1].x1 - w.x, B[1].y - w.y, -1]);
+            c.uniform(ref, 'u_div', [w.div[0] - w.x, w.div[1] - w.y, w.div[2] - w.y, 0]);
         } else if (w.type === 'vitach') {
             // Viaggio's rev counter: "tach" [cx, cy, the face's radius] on the panel
             const F = VIAGGIO_FACES[this.setting('viaggioFace')] || VIAGGIO_FACES.yellow;
@@ -3420,6 +3476,7 @@ class HudApp {
         if (w.type === 'gdash' || w.type === 'rdash' || w.type === 'rneedle' || w.type === 'giface' || w.type === 'gineedle') { const T = w.tach; return ['u_tach', [T[0] - w.x, T[1] - w.y, T[2], f(T[5] * 1000)]]; }
         if (w.type === 'vdash') { const T = w.tach; return ['u_tachA', [T[4], T[5], T[6], f(VDASH_RPM)]]; }
         if (w.type === 'vitach') { const T = w.tach; return ['u_tach', [T[0] - w.x, T[1] - w.y, T[2], f(8000)]]; }
+        if (w.type === 'noneedle') { const T = w.tach; return ['u_tach', [T[0] - w.x, T[1] - w.y, T[2], f(8000)]]; }
         if (w.type === 'ropod') { const T = w.tach; return ['u_tach', [T[0] - w.x, T[1] - w.y, T[2], f(8000)]]; }
         // Hexa: the last pull's peak and its fade, then the revs
         if (w.type === 'hdash') { const rv = f(w.ang[2] * 1000), pv = this._revPeak(Date.now(), rv, HEXA_PEAK_HOLD); return ['u_rev', [pv[0], pv[1], 0, rv]]; }
@@ -3825,6 +3882,47 @@ class HudApp {
             x.c.uniform(x.ref, 'u_tyre', ts);
             const F = w.fuel;
             x.c.uniform(x.ref, 'u_fuel', [F[0] - w.x, F[1] - w.y, F[2] - w.y, fl]);
+        } else if (w.type === 'nobase') {
+            // Notte: the turn card's plate while a turn shows (its edge blue when near), the song's progress
+            const q = (v) => Math.round(Math.min(1, Math.max(0, v)) * 400) / 400;
+            const m = this.navNow, M = m && isNum(parseFloat(m.dist)) ? parseFloat(m.dist) * ({ km: 1000, m: 1, mi: 1609.344, yd: 0.9144, ft: 0.3048 }[m.unit] || 1) : null;
+            const st = [m ? 1 : 0, m && isNum(M) && M <= VIAGGIO_NEAR_M ? 1 : 0];
+            const e = this._mediaElapsed(), pr = this._mediaOn() && e !== null && this.media.total > 0 ? q(e / this.media.total) : -1;
+            const key = st.concat([pr]).join('|');
+            if (!force && key === x.last) return;
+            x.last = key;
+            x.c.uniform(x.ref, 'u_cardS', st);
+            x.c.uniform(x.ref, 'u_prog', w.prog.concat([pr]));
+        } else if (w.type === 'nomark') {
+            // Notte: the reading on a pod's scale: its numbers sit at y 305.35 (hot), 365.94 (middle) and 463 (cold)
+            const P = w.pod, v = this._raw(P.signal), us = this._us('temp'), M = us ? P.us : P.metric;
+            let mk = [0, 0, 0, 0];
+            if (isNum(v)) {
+                const t = us ? v * 1.8 + 32 : v;
+                const yv = Math.min(486, Math.max(252, t >= M[1] ? 365.94 - (t - M[1]) * 60.59 / (M[0] - M[1]) : 365.94 + (M[1] - t) * 97.06 / (M[1] - M[2])));
+                const C = w.curve;
+                let i = 0;
+                while (i < C.length - 2 && C[i + 1][0] < yv) i++;
+                const f = Math.min(1, Math.max(0, (yv - C[i][0]) / (C[i + 1][0] - C[i][0])));
+                const x0 = C[i][1] + (C[i + 1][1] - C[i][1]) * f, hw = (C[i][2] + (C[i + 1][2] - C[i][2]) * f) / 2 + 4;
+                mk = [Math.round((P.flip ? 1920 - x0 : x0) - w.x), Math.round((yv - w.y) * 2) / 2, Math.round(hw * 2) / 2, 1];
+            }
+            const key = mk.join('|');
+            if (!force && key === x.last) return;
+            x.last = key;
+            x.c.uniform(x.ref, 'u_mark', mk);
+        } else if (w.type === 'nobars') {
+            // Notte: the fuel level and the two bars' readings (boost, or intake with Show boost off; oil pressure)
+            const q = (v) => Math.round(Math.min(1, Math.max(0, v)) * 400) / 400;
+            const bars = (w.bars || []).map((b) => this._vetroBar(b));
+            const bv = bars.map((b) => { const v = this._raw(b.signal); return isNum(v) ? q((v - b.min) / (b.max - b.min)) : -1; });
+            const fuel = this._raw('fuel'), fl = isNum(fuel) ? q(fuel) : -1;
+            const key = bv.concat([fl]).join('|');
+            if (!force && key === x.last) return;
+            x.last = key;
+            x.c.uniform(x.ref, 'u_lvl', [fl, 0]);
+            x.c.uniform(x.ref, 'u_bar0', [bars[0].x0 - w.x, bars[0].x1 - w.x, bars[0].y - w.y, bv[0]]);
+            x.c.uniform(x.ref, 'u_bar1', [bars[1].x0 - w.x, bars[1].x1 - w.x, bars[1].y - w.y, bv[1]]);
         } else if (w.type === 'vibase') {
             // Viaggio: the turn card's plate while a turn shows, its edge lit when the turn is near
             const m = this.navNow, M = m && isNum(parseFloat(m.dist)) ? parseFloat(m.dist) * ({ km: 1000, m: 1, mi: 1609.344, yd: 0.9144, ft: 0.3048 }[m.unit] || 1) : null;
