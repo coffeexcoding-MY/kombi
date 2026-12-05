@@ -4169,7 +4169,8 @@ void main() {
     }
     // a slim dark ring inside the bezel, then a grey one
     c = put(c, vec3(3.0, 4.0, 6.0) / 255.0, cov(abs(d - RI + 2.5 * S) - 2.0 * S));
-    c = put(c, mix(vec3(30.0, 32.0, 38.0), vec3(70.0, 74.0, 84.0), top) / 255.0, cov(abs(d - RI + 5.5 * S) - 1.0 * S));
+    // a small soft grey lip round the face's edge, from the first number round to the last (a little lighter across the top)
+    c = put(c, mix(vec3(52.0, 56.0, 66.0), vec3(84.0, 89.0, 100.0), top) / 255.0, exp(-pow((d - RI + 5.6 * S) / (1.7 * S), 2.0)) * 0.9 * smoothstep(-134.0, -128.0, a) * (1.0 - smoothstep(112.0, 118.0, a)));
     // the ticks mirrored in the bezel's inner wall, all the way round the scale (not in the zones)
     float A0 = -128.0, SW = 240.0;
     float f = (a - A0) / SW * 80.0, k = floor(f + 0.5), m = abs(f - k) * radians(SW / 80.0) * d;
@@ -4275,10 +4276,11 @@ void main() {
     float r0 = 132.0 * 1.15 + 12.0, r1 = u_tach.z - 7.0;
     float al = dot(q, un), pe = abs(dot(q, nn));
     float seg = clamp(al - r0 + 1.0, 0.0, 1.0) * clamp(r1 - al + 1.0, 0.0, 1.0);
-    float ge = exp(-pow(pe / 7.0, 2.0)) * smoothstep(r0 - 8.0, r0 + 6.0, al) * smoothstep(r1 + 8.0, r1 - 6.0, al);
+    float tp = clamp((al - r0) / (r1 - r0), 0.0, 1.0), hw = mix(4.8, 2.3, tp);    // wider at the hub, tapering to the tip
+    float ge = exp(-pow(pe / (hw + 4.4), 2.0)) * smoothstep(r0 - 8.0, r0 + 6.0, al) * smoothstep(r1 + 8.0, r1 - 6.0, al);
     vec4 o = vec4(1.0, 0.2, 0.12, 0.55 * ge);
-    o = mix(o, vec4(1.0, 0.31, 0.235, 1.0), cov(pe - 2.6) * seg);
-    o.rgb = mix(o.rgb, vec3(1.0, 0.86, 0.82), cov(pe - 0.7) * seg * 0.9);
+    o = mix(o, vec4(1.0, 0.31, 0.235, 1.0), cov(pe - hw) * seg);
+    o.rgb = mix(o.rgb, vec3(1.0, 0.86, 0.82), cov(pe - hw * 0.27) * seg * 0.9);
     o.a *= cov(p.y - u_cut.x + 0.5);
     gl_FragColor = o;
 }
