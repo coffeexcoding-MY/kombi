@@ -32,7 +32,7 @@ def main(root):
         out = _lighter(out, tile)
         x += a
     a = out.resize((W, H), Image.LANCZOS)
-    im = Image.merge('RGBA', [Image.new('L', a.size, v) for v in (200, 206, 218)] + [a])
+    im = Image.merge('RGBA', [Image.new('L', a.size, v) for v in (244, 246, 250)] + [a])
     dst = os.path.join(root, 'apps/cluster_themes/hud/pics/notte_rpm.json')
     json.dump({'w': W, 'h': H, 'z': base64.b64encode(zlib.compress(im.tobytes(), 9)).decode()}, open(dst, 'w'), separators=(',', ':'))
     print('wrote ' + dst)
