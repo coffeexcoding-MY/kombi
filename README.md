@@ -63,6 +63,10 @@ These are unofficial apps made by hobbyists. They are not made, approved or supp
 - Don't set up or change the apps while driving. Keep your eyes on the road.
 - The apps are provided as is, without any warranty, under the MIT licence. You use them entirely at your own risk.
 
+## Support
+
+The apps are free. If you enjoy them and want to say thanks, you can buy me a coffee on [Ko-fi](https://ko-fi.com/jsbaughman). It's never expected, and it helps keep new themes coming.
+
 ## Credits
 
 - [cauliflowermossgrape/idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps): the MGU App Kit (MIT) these apps are built on, and the Redline app the shift scoring comes from (Redline's HUD by [@biscotit](https://github.com/biscotit)).

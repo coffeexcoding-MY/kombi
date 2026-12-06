@@ -165,4 +165,6 @@ Tested on a 2020 X3 M40i. It runs, a HUD layout and a cluster theme show togethe
 
 See [Use at your own risk](../../README.md#use-at-your-own-risk) before installing.
 
+Enjoying it? You can [support the project on Ko-fi](https://ko-fi.com/jsbaughman).
+
 Version history is in the repo's [CHANGELOG.md](../../CHANGELOG.md).

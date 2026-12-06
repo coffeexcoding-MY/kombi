@@ -189,4 +189,6 @@ If something looks wrong on your car, the last line of the Settings tab says wha
 
 See [Use at your own risk](../../README.md#use-at-your-own-risk) before installing.
 
+Enjoying it? You can [support the project on Ko-fi](https://ko-fi.com/jsbaughman).
+
 Version history is in the repo's [CHANGELOG.md](../../CHANGELOG.md).
