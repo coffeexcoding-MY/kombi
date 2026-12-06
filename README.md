@@ -2,19 +2,73 @@
 
 <p align="center">Apps for BMW iDrive 7 head units (MGU), installed through the community MGU Store.</p>
 
-<p align="center"><img src="docs/images/cluster-gt3.gif" width="900" alt="GT3 race dash on the instrument cluster"></p>
+<p align="center"><img src="docs/images/cluster-notte.png" width="900" alt="Notte on the instrument cluster"></p>
 
 ## Cluster Themes
 
 <img src="apps/cluster_themes/icon.png" width="72" align="left" alt="Cluster Themes icon">
 
-Redraws the whole instrument cluster as Apex, a needle dash with boost, oil temperature and a G-meter; Veloce, a wide arc of lit tiles with a big hollow gear; or Off for BMW's own cluster. Pick it on the center screen, or let it follow the SPORT / COMFORT / ECO PRO buttons. [Read more](apps/cluster_themes/README.md)
+Redraws the whole instrument cluster in one of ten themes, or Off for BMW's own cluster. Pick one on the center screen, or let it follow the SPORT / COMFORT / ECO PRO buttons. [Read more](apps/cluster_themes/README.md)
+
+### Apex
+
+A needle dash in a mid-engine supercar style: boost and oil temperature bars on the left, tyre pressures on the right, all on carbon with a muted red glow.
 
 <p align="center"><img src="docs/images/cluster-apex.png" width="900" alt="Apex"></p>
 
+### Veloce
+
+An Italian supercar style: a wide arc of lit rev tiles round a big red gear, on a dark hex-cell backdrop.
+
 <p align="center"><img src="docs/images/cluster-veloce.png" width="900" alt="Veloce"></p>
-<p align="center"><img src="docs/images/cluster-sport.png" width="900" alt="Sport theme"></p>
-<p align="center"><img src="docs/images/cluster-dyno.png" width="900" alt="Dyno theme"></p>
+
+### Circuit
+
+A German track-car style: three round dials with red number bands on carbon, white type and blue tyre temperatures.
+
+<p align="center"><img src="docs/images/cluster-circuit.png" width="900" alt="Circuit"></p>
+
+### Aero
+
+A British hypercar style: a silver rev rail across the top of deep navy, with orange accents and a big gear in the middle.
+
+<p align="center"><img src="docs/images/cluster-aero.png" width="900" alt="Aero"></p>
+
+### Vetro
+
+An Italian GT style: a round dial under glass on a perforated metal floor, framed by blue glass panels.
+
+<p align="center"><img src="docs/images/cluster-vetro.png" width="900" alt="Vetro"></p>
+
+### Hexa
+
+A wide glass rev arc over a floor of raised hex tiles lit cyan, with readouts in angled glass panels on both sides.
+
+<p align="center"><img src="docs/images/cluster-hexa.png" width="900" alt="Hexa"></p>
+
+### Giallo
+
+A hooded rev counter with a yellow face, lit through like the classic yellow dials, between two round pods.
+
+<p align="center"><img src="docs/images/cluster-giallo.png" width="900" alt="Giallo"></p>
+
+### Rosso
+
+A round rev counter with the gear in its middle, between two lens-shaped panels on red carbon.
+
+<p align="center"><img src="docs/images/cluster-rosso.png" width="900" alt="Rosso"></p>
+
+### Viaggio
+
+A touring layout: Waze's map across the whole cluster, with a small rev counter at the left and the speed up top.
+
+<p align="center"><img src="docs/images/cluster-viaggio.png" width="900" alt="Viaggio"></p>
+
+### Notte
+
+A chrome-ringed rev counter between a map or readout panel and a now playing panel, on deep navy with blue edge light.
+
+<p align="center"><img src="docs/images/cluster-notte.png" width="900" alt="Notte"></p>
 
 ## HUD Widgets
 
@@ -22,27 +76,9 @@ Redraws the whole instrument cluster as Apex, a needle dash with boost, oil temp
 
 Puts your own readouts on the windshield HUD: gear, shift lights, boost, oil, coolant and intake temperatures, a G-meter and trip figures. Ten layouts, in Classic, M and Night colours (Cruise and Retro bring their own). [Read more](apps/idrive_hud_widgets/README.md)
 
-<p align="center"><img src="docs/images/hud-redline.gif" width="600" alt="Redline layout on the HUD"></p>
-
-<table align="center">
-  <tr>
-    <th align="center">Daily</th>
-    <th align="center">Sport</th>
-    <th align="center">Redline</th>
-  </tr>
-  <tr>
-    <td><img src="docs/images/hud-daily.png" width="300" alt="Daily layout"></td>
-    <td><img src="docs/images/hud-sport.png" width="300" alt="Sport layout"></td>
-    <td><img src="docs/images/hud-redline.png" width="300" alt="Redline layout at the shift point"></td>
-  </tr>
-</table>
-
 ## Setting up
 
 Each app has its own page on the center screen, opened from the apps menu. Pick a theme or layout there, give each drive mode its own, choose what every readout shows, and set your time zone and units.
-
-<p align="center"><img src="docs/images/page-cluster-themes.png" width="900" alt="Cluster Themes page on the center screen"></p>
-<p align="center"><img src="docs/images/page-hud-layouts.png" width="900" alt="HUD Widgets page on the center screen"></p>
 
 ## Install
 
