@@ -228,7 +228,7 @@ CLUSTER_FONTS = [
     ('no_num', 'Saira-Italic[wdth,wght].ttf', 54, DIGITS, 0, [600, 125]),   # Saira Italic at its widest, semi-bold
     ('no_spd', 'Saira-Italic[wdth,wght].ttf', 108, DIGITS + '-', 0, [600, 125], None, '', 0.0, 0, True),   # proportional digits
     ('no_mph', 'Barlow-Medium.ttf', 23, LOWER + '/'),
-    ('no_gear', 'Saira-Italic[wdth,wght].ttf', 62, DIGITS + 'PRNDSM-', 0, [600, 125]),
+    ('no_gear', 'Saira-Italic[wdth,wght].ttf', 80, DIGITS + 'PRNDSM-', 0, [600, 125]),
     ('no_word', 'Barlow-Medium.ttf', 15, UPPER + ' '),
     ('no_head', 'Barlow-Medium.ttf', 31, UPPER + DIGITS + LOWER + ' +:-.'),
     ('no_panel', 'Barlow-Medium.ttf', 26, UPPER + LOWER + ' '),
@@ -238,7 +238,7 @@ CLUSTER_FONTS = [
     ('no_lab', 'Saira-Italic[wdth,wght].ttf', 23, UPPER + LOWER + ' ', 0, [700, 100]),
     ('no_val', 'Saira-Italic[wdth,wght].ttf', 38, DIGITS + '.-', 0, [700, 100]),
     ('no_unit', 'Saira-Italic[wdth,wght].ttf', 21, LOWER + UPPER + '\u00b0/%', 0, [700, 100]),
-    ('no_rlab', 'Barlow-Medium.ttf', 17, UPPER + ' '),
+    ('no_rlab', 'Barlow-Medium.ttf', 22, UPPER + ' '),
     ('no_rval', 'Saira-Italic[wdth,wght].ttf', 40, DIGITS + '-', 0, [700, 100]),
     ('no_title', 'Barlow-Medium.ttf', 34, ''.join(chr(i) for i in range(32, 127))),
     ('no_artist', 'Barlow-Medium.ttf', 25, ''.join(chr(i) for i in range(32, 127))),

@@ -44,8 +44,8 @@ def build(fonts):
         widgets.append(d)
 
     CARD = [214, 234, 470, 326]
-    TILE = [1296, 218, 176]
-    PROG = [1296, 1704, 426]
+    TILE = [1296, 250, 176]
+    PROG = [1296, 1704, 458]
     # --- the effect layers: the backdrop (the map in the left panel), the rev counter, the needle, the pods, the gauges
     widgets.append({'id': 'base', 'type': 'nobase', 'class': 'content', 'z': 0, 'x': 0, 'y': 0, 'w': W, 'h': H, 'conn': 0,
                     'geo': [CX, CY, RO, BY], 'card': CARD, 'tile': TILE, 'prog': PROG,
@@ -102,8 +102,8 @@ def build(fonts):
     text('speed', CX, 267, 250, '{{speed}}', 'no_spd', 'fg', rate=FAST, own=True)
     text('speed_u', CX, 330, 80, '{{u:speedLc}}', 'no_mph', 'soft')
     # the gear alone in its box (P, R or N out of drive)
-    text('gear', CX, 387, 90, '{{gearnum}}', 'no_gear', 'fg', rate=FAST)
-    text('progW', CX, 435, 130, '{{progWord}}', 'no_word', 'soft')
+    text('gear', CX, 392, 110, '{{gearnum}}', 'no_gear', 'fg', rate=FAST)
+    text('progW', CX, 446, 130, '{{progWord}}', 'no_word', 'soft')
 
     # --- the header: the drive mode left; the range and the clock right
     text('mode', 440, 97, 320, '{{mode}}', 'no_head', 'fg')
@@ -118,20 +118,20 @@ def build(fonts):
     cells = [('oil', 'OIL TEMP', '{{oil}}', 345, 0), ('coolant', 'COOLANT', '{{coolant}}', 566, 0),
              ('intake', 'INTAKE', '{{intake}}', 345, 1), ('outside', 'OUTSIDE', '{{ambientN}}', 566, 1)]
     for key, lab, val, cx, row in cells:
-        ly, vy = 286 + 120 * row, 330 + 120 * row
+        ly, vy = 282 + 112 * row, 320 + 112 * row          # each pair centred in its cell of the grid (Dec 6 2026)
         hide = True if row == 0 and cx < 455 else None         # under the turn card while a turn shows
         text('r_%s_l' % key, cx, ly, 200, lab, 'no_rlab', 'muted', showWhen='!mapUp', rate=500, navHide=hide)
         text('r_%s_v' % key, cx + 18, vy, 110, val, 'no_rval', 'fg', 'right', showWhen='!mapUp', rate=500, navHide=hide)
         text('r_%s_u' % key, cx + 22, vy + 3, 40, '{{u:temp}}', 'no_unit', 'soft', 'left', showWhen='!mapUp', rate=500, navHide=hide)
 
-    # --- the right panel: now playing
-    text('np_h', 1500, 188, 220, 'Now Playing', 'no_panel', 'fg', rate=60000)
+    # --- the right panel: now playing (heading, art tile, song and its progress centred down the panel, Dec 6 2026)
+    text('np_h', 1500, 220, 220, 'Now Playing', 'no_panel', 'fg', rate=60000)
     icon('note', 'note', TILE[0] + TILE[2] / 2.0, TILE[1] + TILE[2] / 2.0, 72, 'accent')
-    text('song', 1494, 262, 232, '{{mediaTitle}}', 'no_title', 'fg', 'left', ellipsis=True)
-    text('artist', 1494, 302, 232, '{{mediaArtist}}', 'no_artist', 'soft', 'left', ellipsis=True)
-    text('idle', 1494, 282, 232, 'Nothing playing', 'no_artist', 'muted', 'left', showWhen='!media', rate=1000)
-    text('t_el', PROG[0], 452, 80, '{{mediaElapsed}}', 'no_time', 'times', 'left')
-    text('t_left', PROG[1], 452, 80, '{{mediaLeft}}', 'no_time', 'times', 'right')
+    text('song', 1494, TILE[1] + 44, 232, '{{mediaTitle}}', 'no_title', 'fg', 'left', ellipsis=True)
+    text('artist', 1494, TILE[1] + 84, 232, '{{mediaArtist}}', 'no_artist', 'soft', 'left', ellipsis=True)
+    text('idle', 1494, TILE[1] + 64, 232, 'Nothing playing', 'no_artist', 'muted', 'left', showWhen='!media', rate=1000)
+    text('t_el', PROG[0], PROG[2] + 26, 80, '{{mediaElapsed}}', 'no_time', 'times', 'left')
+    text('t_left', PROG[1], PROG[2] + 26, 80, '{{mediaLeft}}', 'no_time', 'times', 'right')
 
     # --- the pods' scales: coolant left, oil right; in degrees F or C as the readings show
     def pod(side, marks, icon_name, isz):

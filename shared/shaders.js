@@ -4061,8 +4061,8 @@ void main() {
                          * clamp((514.0 - p.y - 3.0) / 4.0, 0.0, 1.0);
                 } else {
                     // the readouts' grid: faint lines between the four
-                    float gx = cov(abs(p.x - 455.0) - 0.5) * step(250.0, p.y) * step(p.y, 488.0);
-                    float gy = cov(abs(p.y - 368.0) - 0.5) * step(236.0, p.x) * step(p.x, 676.0);
+                    float gx = cov(abs(p.x - 455.0) - 0.5) * step(248.0, p.y) * step(p.y, 472.0);
+                    float gy = cov(abs(p.y - 360.0) - 0.5) * step(236.0, p.x) * step(p.x, 676.0);
                     c = put(c, vec3(40.0, 62.0, 86.0) / 255.0, max(gx, gy) * 0.7);
                 }
                 // the turn card's plate (Apple Maps or BMW's own guidance), over the map; its edge blue while the turn is near
@@ -4243,7 +4243,7 @@ void main() {
                 float sh = smoothstep(-0.2, 0.25, -q.y / RH - 0.42) * step(d, RH - 4.0);
                 c += vec3(120.0, 150.0, 200.0) / 255.0 * 0.13 * sh;
                 // the gear's box under the speed
-                vec2 bc = vec2(0.0, 69.0), bh = vec2(57.5, 30.0);
+                vec2 bc = vec2(0.0, 74.0), bh = vec2(62.0, 38.0);
                 vec2 bq = abs(q - bc) - bh + 10.4;
                 float bd = length(max(bq, 0.0)) + min(max(bq.x, bq.y), 0.0) - 10.4;
                 c = put(c, vec3(12.0, 14.0, 19.0) / 255.0, cov(bd));
